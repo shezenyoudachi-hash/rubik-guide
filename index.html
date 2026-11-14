@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルービックキューブ 7ステップ攻略</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ec; --ink:#1d1b18; --sub:#6b665d; --line:#e2ddd2; --card:#fffdf8;
+  --y:#FFD500; --w:#ffffff; --g:#009E60; --b:#0051BA; --o:#FF5800; --r:#C41E3A;
+  --accent:#ff2d55;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;line-height:1.75;-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+header.hero{padding:40px 0 26px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center}
+.hero h1{font-size:clamp(28px,6vw,46px);line-height:1.2;margin:0 0 10px;font-weight:900;letter-spacing:.02em}
+.hero h1 span{background:linear-gradient(transparent 62%,var(--y) 62%)}
+.hero p{margin:0;color:var(--sub);font-size:15px}
+.hero-cube svg{width:150px;height:auto;display:block}
+nav.steps{position:sticky;top:0;z-index:20;background:rgba(246,243,236,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.steps .wrap{display:flex;gap:6px;overflow-x:auto;padding:10px 18px;scrollbar-width:none}
+nav.steps .wrap::-webkit-scrollbar{display:none}
+nav.steps button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
+nav.steps button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;margin-right:6px;font-size:12px;color:#fff;background:var(--ink)}
+section{padding:42px 0 10px}
+.sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:900;color:#fff;background:var(--ink);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.sec-head h2{margin:2px 0 0;font-size:clamp(21px,4.5vw,28px);line-height:1.3;font-weight:900}
+.sec-head .lead{margin:4px 0 0;color:var(--sub);font-size:14.5px}
+.goal{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0 18px}
+.goal .tag,.prep .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px;background:var(--ink);color:#fff;margin-bottom:4px}
+.goal p{margin:2px 0;font-size:14.5px}
+.prep{background:#fff6d1;border:1px solid #f1df8f;border-radius:14px;padding:12px 16px;margin:0 0 18px;font-size:14.5px}
+.prep .tag{background:#8a6b00}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.case h3{margin:0;font-size:17px;line-height:1.4;font-weight:900}
+.case h3 small{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:var(--g);border-radius:999px;padding:0 9px;vertical-align:2px}
+.case .desc{margin:0;color:var(--sub);font-size:14px}
+.view{display:flex;align-items:center;justify-content:center;gap:12px;background:#efebe2;border-radius:14px;padding:12px 8px;min-height:190px}
+.view svg.iso{width:168px;height:auto}
+.dface{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub);font-weight:700}
+.dface svg{width:64px;height:64px}
+.now{min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:#f3efe6;font-size:14px}
+.now .mv{font-family:"JetBrains Mono",monospace;font-size:20px;min-width:44px;text-align:center;color:var(--accent)}
+.now.done{background:#e3f4ea;color:#0c6b3f;font-weight:700}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.alg{display:flex;flex-wrap:wrap;gap:8px}
+.chunk{border:1px dashed #cfc8b9;border-radius:10px;padding:4px 6px 6px}
+.chunk .lab{display:block;font-size:11px;color:var(--sub);font-weight:700;margin:0 2px 2px}
+.chunk .ms{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-family:"JetBrains Mono",monospace;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:7px;padding:1px 7px;cursor:pointer;color:var(--ink);min-width:30px}
+.chip.past{background:#f0ece3;color:#a8a194}
+.chip.cur{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctrl{display:flex;gap:8px}
+.ctrl button{flex:1;border:none;border-radius:10px;padding:9px 0;font:inherit;font-weight:700;font-size:14px;cursor:pointer;background:#ebe6db;color:var(--ink)}
+.ctrl button.main{background:var(--ink);color:#fff;flex:1.6}
+.ctrl button:active{transform:translateY(1px)}
+.tips{margin:18px 0 0;padding:14px 18px;border-left:4px solid var(--ink);background:var(--card);border-radius:0 12px 12px 0;font-size:14.5px}
+.tips ul{margin:4px 0 0;padding-left:1.2em}
+.tips li{margin:2px 0}
+.note-mono{font-family:"JetBrains Mono",monospace;font-size:.95em;background:#efebe2;padding:0 5px;border-radius:5px}
+/* notation */
+.nota{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:start}
+.play{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;width:300px}
+.play .view{min-height:200px}
+.play .ctrl{margin-top:10px}
+.mvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mvbtn{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;color:var(--ink)}
+.mvbtn b{font-family:"JetBrains Mono",monospace;font-size:18px;min-width:34px;color:var(--accent)}
+.mvbtn span{font-size:12.5px;line-height:1.45}
+.legend{margin:12px 0 0;font-size:13.5px;color:var(--sub)}
+footer{padding:40px 0 60px;color:var(--sub);font-size:13px;text-align:center}
+@media (max-width:720px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-cube{justify-self:center}
+  .nota{grid-template-columns:1fr}
+  .play{width:100%}
+  .goal{grid-template-columns:1fr;justify-items:center;text-align:left}
+  .cases{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>ルービックキューブ<br><span>7ステップ攻略</span></h1>
+      <p>下の段から1段ずつ揃えていく、いちばん覚えやすい方法（LBL法）です。各パターンは「▶ 次へ」で1手ずつ動かして確認できます。白い面を下、黄色い面を上にして持ちましょう。</p>
+    </div>
+    <div class="hero-cube" id="heroCube"></div>
+  </div>
+</header>
+<nav class="steps"><div class="wrap" id="nav"></div></nav>
+<main class="wrap" id="main"></main>
+<footer>図はすべてキューブの動きを計算して描いています。灰色の部分は、そのステップでは気にしなくてよい場所です。</footer>
+
+<script>
+/* ===== Cube engine ===== x:right y:up z:front */
+const FACECOL={U:'Y',D:'W',F:'G',B:'B',R:'O',L:'R'};
+const HEX={Y:'#FFD500',W:'#ffffff',G:'#009E60',B:'#0051BA',O:'#FF5800',R:'#C41E3A',X:'#b9b4aa'};
+function solved(){const s=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const h=[x,y,z];
+  if(x===1)s.push({p:[x,y,z],n:[1,0,0],c:FACECOL.R,h});if(x===-1)s.push({p:[x,y,z],n:[-1,0,0],c:FACECOL.L,h});
+  if(y===1)s.push({p:[x,y,z],n:[0,1,0],c:FACECOL.U,h});if(y===-1)s.push({p:[x,y,z],n:[0,-1,0],c:FACECOL.D,h});
+  if(z===1)s.push({p:[x,y,z],n:[0,0,1],c:FACECOL.F,h});if(z===-1)s.push({p:[x,y,z],n:[0,0,-1],c:FACECOL.B,h});}return s;}
+function rot(v,a,q){let[x,y,z]=v;for(let i=0;i<((q%4)+4)%4;i++){if(a===0)[y,z]=[-z,y];else if(a===1)[z,x]=[-x,z];else[x,y]=[-y,x];}return[x,y,z];}
+const MV={R:[0,1,-1],L:[0,-1,1],U:[1,1,-1],D:[1,-1,1],F:[2,1,-1],B:[2,-1,1],y:[1,9,-1]};
+const parse=a=>a.trim().split(/\s+/).filter(Boolean);
+function turnQ(m){const d=MV[m[0]][2];return m[1]==="'"?-d:m[1]==='2'?2:d;}
+function inLayer(p,m){const[a,l]=MV[m[0]];return l===9||p[a]===l;}
+function move(s,m){const a=MV[m[0]][0],q=turnQ(m);return s.map(t=>inLayer(t.p,m)?{...t,p:rot(t.p,a,q),n:rot(t.n,a,q)}:t);}
+function apply(s,alg){for(const m of parse(alg))s=move(s,m);return s;}
+function invert(alg){return parse(alg).reverse().map(m=>m[1]==="'"?m[0]:m[1]==='2'?m:m[0]+"'").join(' ');}
+const SOLVED=solved();
+
+/* ===== masks ===== */
+const kind=h=>h.filter(v=>v!==0).length; // 1 center,2 edge,3 corner
+const MASK={
+  0:()=>true,
+  1:t=>kind(t.h)===1||(t.h[1]===-1&&kind(t.h)===2),
+  2:t=>kind(t.h)===1||t.h[1]===-1,
+  3:t=>kind(t.h)===1||t.h[1]!==1,
+  4:t=>t.h[1]!==1||kind(t.h)===1||(kind(t.h)===2&&t.c==='Y'),
+  5:t=>t.h[1]!==1||kind(t.h)===1||t.c==='Y',
+};
+/* ===== rendering ===== */
+const S=26,OX=2.6*S+6,OY=3*S+6;
+function P(x,y,z){return[(x-z)*0.866*S+OX,(x+z)*0.5*S-y*S+OY];}
+function poly(pts,shrink){const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length,cy=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+  return pts.map(p=>[(cx+(p[0]-cx)*shrink).toFixed(1),(cy+(p[1]-cy)*shrink).toFixed(1)].join(',')).join(' ');}
+function cell(f,r,c){
+  if(f==='U')return[P(c,3,r),P(c+1,3,r),P(c+1,3,r+1),P(c,3,r+1)];
+  if(f==='F')return[P(c,3-r,3),P(c+1,3-r,3),P(c+1,2-r,3),P(c,2-r,3)];
+  return[P(3,3-r,3-c),P(3,3-r,2-c),P(3,2-r,2-c),P(3,2-r,3-c)];
+}
+function stickerAt(s,f,r,c){ // returns sticker on face f at (r,c)
+  for(const t of s){const[x,y,z]=t.p,[nx,ny,nz]=t.n;
+    if(f==='U'&&ny===1&&z+1===r&&x+1===c)return t;
+    if(f==='F'&&nz===1&&1-y===r&&x+1===c)return t;
+    if(f==='R'&&nx===1&&1-y===r&&1-z===c)return t;
+    if(f==='D'&&ny===-1&&1-z===r&&x+1===c)return t;}
+}
+function colorOf(t,mask){return HEX[MASK[mask](t)?t.c:'X'];}
+function isoSVG(s,mask,hl){
+  const W=(5.2*S+12).toFixed(0),H=(6*S+12).toFixed(0);
+  let o=`<svg class="iso" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  const body=[[P(0,3,0),P(3,3,0),P(3,3,3),P(0,3,3)],[P(0,3,3),P(3,3,3),P(3,0,3),P(0,0,3)],[P(3,3,3),P(3,3,0),P(3,0,0),P(3,0,3)]];
+  for(const b of body)o+=`<polygon points="${poly(b,1)}" fill="#1f1d1a" stroke="#1f1d1a" stroke-width="3" stroke-linejoin="round"/>`;
+  let hlp='';
+  for(const f of['U','F','R'])for(let r=0;r<3;r++)for(let c=0;c<3;c++){
+    const t=stickerAt(s,f,r,c);const pts=cell(f,r,c);
+    o+=`<polygon points="${poly(pts,.84)}" fill="${colorOf(t,mask)}" stroke="${colorOf(t,mask)}" stroke-width="2" stroke-linejoin="round"/>`;
+    if(hl&&hl[0]!=='y'&&inLayer(t.p,hl))hlp+=`<polygon points="${poly(pts,.84)}" fill="none" stroke="#ff2d55" stroke-width="2.6" stroke-linejoin="round"/>`;
+  }
+  return o+hlp+'</svg>';
+}
+function dSVG(s,mask,hl){
+  let o='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="62" height="62" rx="6" fill="#1f1d1a"/>';
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const t=stickerAt(s,'D',r,c);const col=colorOf(t,mask);
+    const lit=hl&&hl[0]!=='y'&&inLayer(t.p,hl);
+    o+=`<rect x="${4+c*19.3}" y="${4+r*19.3}" width="17" height="17" rx="3" fill="${col}" ${lit?'stroke="#ff2d55" stroke-width="2"':''}/>`;}
+  return o+'</svg>';
+}
+function viewHTML(s,mask,showD,hl){
+  return isoSVG(s,mask,hl)+(showD?`<div class="dface">${dSVG(s,mask,hl)}<span>下面（↑手前）</span></div>`:'');
+}
+
+/* ===== move descriptions ===== */
+const NAME={R:'右の列',L:'左の列',U:'上の段',D:'下の段',F:'前面',B:'背面',y:'キューブ全体'};
+const DIR={R:['を上へ','を下へ'],L:['を下へ','を上へ'],U:['を左へ','を右へ'],D:['を右へ','を左へ'],F:['を時計回り','を反時計回り'],B:['を後ろから見て時計回り','を後ろから見て反時計回り'],y:['を左へ持ち替える','を右へ持ち替える']};
+function mdesc(m){const f=m[0];if(m[1]==='2')return NAME[f]+'を180°（2回）';return NAME[f]+DIR[f][m[1]==="'"?1:0];}
+
+/* ===== algorithms ===== */
+const SX="R U R' U'",RI="U R U' R' U' F' U F",LE="U' L' U L U F U' F'",FRU="F R U R' U' F'",
+      SUNE="R U R' U R U2 R'",AP="R' F R' B2 R F' R' B2 R2",UA="R U' R U R U R U' R' U' R2";
+const rep=(a,n)=>Array.from({length:n},(_,i)=>({a,lab:`${i+1}回目`}));
+
+const STAGES=[
+{t:'下にクロスを揃える',lead:'白いエッジ4つで、下面に十字を作ります。',col:'#5b5b5b',mask:1,showD:true,
+ goalText:['下面に白い十字ができる','側面の色（緑・オレンジ・青・赤）も、それぞれ同じ色のセンターとつながっている'],
+ prep:'Uを回して、白いエッジの「白じゃないほうの色」を、同じ色のセンターの真上に持ってきてから手順を始めます（ここでは緑のエッジを手前に入れる例です）。',
+ cases:[
+  {t:'上の段にあって、白が上を向いている',d:'いちばん簡単な形。前面を2回回すだけで下に入ります。',c:[{a:'F2'}]},
+  {t:'上の段にあって、白が手前を向いている',d:'一度右に逃がしてから入れます。',c:[{a:"U' R' F R"}]},
+  {t:'真ん中の段にあって、白が右を向いている',d:'前面を1回回せば、そのまま入ります。',c:[{a:'F'}]},
+  {t:'真ん中の段にあって、白が手前を向いている',d:'いったん上の段に出し（白が上向きになる）、前面を2回で入れます。',c:[{a:"R U R'",lab:'上に出す'},{a:'F2',lab:'下に入れる'}]},
+  {t:'下の段に入っているが、向きが逆',d:'一度上に出すと「白が手前を向いている」形になるので、その手順で入れ直します。',c:[{a:'F2',lab:'上に出す'},{a:"U' R' F R",lab:'入れ直す'}]},
+ ],
+ tips:['最初は「デイジー法」もおすすめ：黄色いセンターのまわりに白いエッジを4つ集め（白は上向き）、1本ずつ色を合わせて F2 で下に落とします。','白いエッジが別の場所の下段に入っていたら、その面を2回回して上に出せば上の形になります。']},
+{t:'完全一面を作る',lead:'白い角4つを入れて、白い面と1段目を完成させます。',col:'#3d6fb0',mask:2,showD:true,
+ goalText:['下面が全部白になる','側面の1段目が、センターと同じ色で横一列に揃う'],
+ prep:'入れたい角（白・緑・オレンジ）を、入れたい場所の真上＝右手前の上に持ってきます。あとは R U R\' U\' を揃うまでくり返すだけです（最大5回）。',
+ cases:[
+  {t:'白が右を向いている',d:'1回で入ります。',c:rep(SX,1),badge:'1回'},
+  {t:'白が上を向いている',d:'3回くり返します。',c:rep(SX,3),badge:'3回'},
+  {t:'白が手前を向いている',d:'5回くり返します。',c:rep(SX,5),badge:'5回'},
+  {t:'下に入っているが、白が右を向いている',d:'場所は合っていて向きだけ違う形。2回で直ります。',c:rep(SX,2),badge:'2回'},
+  {t:'下に入っているが、白が手前を向いている',d:'4回で直ります。',c:rep(SX,4),badge:'4回'},
+ ],
+ tips:['角が別の場所の下段に入っているときは、その角を右手前に持ってきて R U R\' U\' を1回やると上に出てきます。','途中で他の角が崩れたように見えても、最後までくり返せば元に戻ります。']},
+{t:'2層を作る',lead:'2段目のエッジ4つを入れて、下から2段を完成させます。',col:'#0c8a55',mask:3,showD:false,
+ goalText:['下から2段目までが全部揃う','上の段（黄色側）はまだバラバラでOK'],
+ prep:'上の段から「黄色が付いていないエッジ」を探します。Uを回して、エッジの手前の色を手前のセンターと合わせ（逆T字の形）、上の色が右と左どちらのセンターと同じかで手順を選びます。',
+ cases:[
+  {t:'右に入れる',d:'エッジの上の色が、右面のセンターと同じとき。',c:[{a:RI}]},
+  {t:'左に入れる',d:'エッジの上の色が、左面のセンターと同じとき。右の手順の左右反転です。',c:[{a:LE}]},
+  {t:'2段目に入っているが、向きが逆',d:'右の手順で一度上に出し、もう一度入れ直します。',c:[{a:RI,lab:'上に出す'},{a:'U2',lab:'位置合わせ'},{a:RI,lab:'入れ直す'}]},
+ ],
+ tips:['上の段に入れたいエッジが無いのに2段目が揃っていないときは、間違っている場所を右手前にして「右に入れる」手順をやると上に出せます。']},
+{t:'上面にラインを作る',lead:'上面に黄色い十字を作ります（点 → L字 → 一直線 → 十字）。',col:'#c79a00',mask:4,showD:false,
+ goalText:['上面に黄色い十字ができる','角の黄色はまだ気にしなくてOK'],
+ prep:'使う手順は F R U R\' U\' F\' の1つだけ。上面の黄色いエッジの形を見て、向きを合わせてから回します。',
+ cases:[
+  {t:'点（真ん中だけ黄色）',d:'1回やるとL字になります。L字の向きをUで左奥に合わせて次へ。',c:[{a:FRU}],setup:invert(FRU)+' '+invert(FRU)+' '+invert(FRU+' U2')},
+  {t:'L字（左奥に置く）',d:'L字が「奥と左」になるように持って1回。一直線になります。',c:[{a:FRU}],setup:invert(FRU)+' '+invert(FRU)},
+  {t:'一直線（横向きに置く）',d:'一直線を横向きにして1回。十字が完成します。',c:[{a:FRU}]},
+ ],
+ tips:['L字や一直線の向きを間違えると、形が戻ってしまいます。向きの確認が大事です。']},
+{t:'上面を揃える',lead:'上面を全部黄色にします。',col:'#d6a400',mask:5,showD:false,
+ goalText:['上面が全部黄色になる','側面の上の段はまだバラバラでOK'],
+ prep:'使う手順は R U R\' U R U2 R\' の1つだけ。上面の角の黄色の数を見て持ち方を決め、揃うまで「見る → 持ち替える → 回す」をくり返します。',
+ cases:[
+  {t:'黄色い角が1つ（さかなの形）',d:'黄色い角を左手前に置いて1回。向きによってはもう1回必要です。',c:[{a:SUNE}],badge:'角1つ'},
+  {t:'黄色い角が0個',d:'左手前の角の黄色が「左」を向くように持って回します。',c:[{a:SUNE,lab:'1回目'},{a:SUNE,lab:'2回目（さかなの形になった）'}],badge:'角0個'},
+  {t:'黄色い角が2個',d:'左手前の角の黄色が「手前」を向くように持って回します。',c:[{a:SUNE,lab:'1回目'},{a:SUNE,lab:'2回目'},{a:'U2',lab:'さかなを左手前へ'},{a:SUNE,lab:'3回目'}],badge:'角2個'},
+ ],
+ tips:['1回やるごとに上面を見直して、角の数に合わせて持ち直すのがコツです。','どの形も、最大3回で上面が揃います。']},
+{t:'コーナーを揃える',lead:'上の段の4つの角を正しい位置にします。',col:'#d9531e',mask:0,showD:false,goalSetup:invert(UA),
+ goalText:['上の段の角が、側面の色とすべて合う','エッジはまだずれていてOK'],
+ prep:'側面を見て、上の段の両端の角が同じ色になっている面（ヘッドライト）を探します。使う手順は R\' F R\' B2 R F\' R\' B2 R2 です。',
+ cases:[
+  {t:'ヘッドライトがある',d:'ヘッドライトのある面を奥に向けて1回。最後に必要ならUを回して色を合わせます。',c:[{a:AP}],badge:'1回'},
+  {t:'ヘッドライトがない',d:'どの向きでも1回やるとヘッドライトができます。それを奥に向けてもう1回。',c:[{a:AP,lab:'1回目'},{a:'U',lab:'ヘッドライトを奥へ'},{a:AP,lab:'2回目'}],badge:'2回'},
+ ],
+ tips:['B2 は背面を180°回す動きです。慣れないうちはキューブを少し傾けると回しやすいです。']},
+{t:'エッジを揃えて完成',lead:'最後に上の段のエッジを回して完成です。',col:'#b31d3c',mask:0,showD:false,
+ goalText:['全部の面が揃って完成！'],
+ prep:'側面の上の段が1列ぜんぶ揃っている面を探し、その面を奥に向けて R U\' R U R U R U\' R\' U\' R2 を回します。持ち替え（y）はキューブ全体を回すことです。',
+ cases:[
+  {t:'揃った面があり、1回で完成',d:'揃った面を奥に向けて1回。',c:[{a:UA}],badge:'1回'},
+  {t:'揃った面があり、1回では揃わない',d:'同じ向きのまま、もう1回やると完成します。',c:[{a:UA,lab:'1回目'},{a:UA,lab:'2回目'}],badge:'2回'},
+  {t:'揃った面がない',d:'どの向きでも1回やると揃った面ができます。それを奥に向けて続けます。',c:[{a:UA,lab:'1回目'},{a:'y',lab:'揃った面を奥へ'},{a:UA,lab:'2回目'}],badge:'2回'},
+ ],
+ tips:['完成おめでとうございます！慣れてきたら、各ステップの手順を指で覚えると一気に速くなります。']},
+];
+
+/* ===== build page ===== */
+const main=document.getElementById('main'),nav=document.getElementById('nav');
+document.getElementById('heroCube').innerHTML=isoSVG(apply(SOLVED,"R U R' U'"),0);
+function navBtn(label,n,target,col){const b=document.createElement('button');b.innerHTML=(n?`<b style="background:${col}">${n}</b>`:'')+label;b.onclick=()=>document.getElementById(target).scrollIntoView({behavior:'smooth'});nav.appendChild(b);}
+
+/* notation */
+(function(){
+  navBtn('記号の読み方',0,'nota');
+  const sec=document.createElement('section');sec.id='nota';
+  const moves=["R","R'","L","L'","U","U'","F","F'","D","D'","B","R2","y"];
+  sec.innerHTML=`<div class="sec-head"><div class="num" style="background:#8b857a">?</div><div><h2>記号の読み方</h2><p class="lead">手順は英字の記号で書きます。ボタンを押すと右のキューブ（スマホでは上）が動きます。赤い枠が回る場所です。</p></div></div>
+  <div class="nota"><div class="play"><div class="view" id="pv"></div><div class="now" id="pn">ボタンを押して動きを確かめよう</div><div class="ctrl"><button id="pr">リセット</button><button id="pu">1手戻す</button></div></div>
+  <div><div class="mvgrid">${moves.map(m=>`<button class="mvbtn" data-m="${m}"><b>${m}</b><span>${mdesc(m)}</span></button>`).join('')}</div>
+  <p class="legend">・記号だけ（R）＝その面を正面から見て時計回りに90°　・「'」付き（R'）＝反時計回り　・「2」付き（R2）＝180°<br>・R＝右、L＝左、U＝上、D＝下、F＝前、B＝後ろ、y＝キューブ全体の持ち替え</p></div></div>`;
+  main.appendChild(sec);
+  let st=SOLVED,hist=[];const pv=sec.querySelector('#pv'),pn=sec.querySelector('#pn');
+  const draw=(m)=>{pv.innerHTML=isoSVG(st,0,m);};draw();
+  sec.querySelectorAll('.mvbtn').forEach(b=>{b.onmouseenter=()=>draw(b.dataset.m);b.onmouseleave=()=>draw();b.onclick=()=>{hist.push(st);st=move(st,b.dataset.m);pn.innerHTML=`<span class="mv">${b.dataset.m}</span>${mdesc(b.dataset.m)}`;draw();};});
+  sec.querySelector('#pr').onclick=()=>{st=SOLVED;hist=[];pn.textContent='ボタンを押して動きを確かめよう';draw();};
+  sec.querySelector('#pu').onclick=()=>{if(hist.length){st=hist.pop();draw();}};
+})();
+
+const players=[];
+STAGES.forEach((sg,i)=>{
+  const n=i+1,id='step-'+n;navBtn(sg.t,n,id,sg.col);
+  const sec=document.createElement('section');sec.id=id;
+  const goalState=sg.goalSetup?apply(SOLVED,sg.goalSetup):SOLVED;
+  sec.innerHTML=`<div class="sec-head"><div class="num" style="background:${sg.col}">${n}</div><div><h2>${sg.t}</h2><p class="lead">${sg.lead}</p></div></div>
+   <div class="goal"><div class="view" style="min-height:0;background:none;padding:0">${viewHTML(goalState,sg.mask,sg.showD)}</div>
+   <div><span class="tag">このステップのゴール</span>${sg.goalText.map(t=>`<p>✓ ${t}</p>`).join('')}</div></div>
+   <div class="prep"><span class="tag">はじめに</span><br>${sg.prep.replace(/([RLUDFBy]['2]?(?: [RLUDFBy]['2]?)+)/g,'<span class="note-mono">$1</span>')}</div>
+   <div class="cases"></div>
+   <div class="tips"><b>コツ</b><ul>${sg.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
+  main.appendChild(sec);
+  const box=sec.querySelector('.cases');
+  sg.cases.forEach(cs=>{
+    const flat=[];cs.c.forEach((ch,ci)=>parse(ch.a).forEach(m=>flat.push({m,ci})));
+    const allAlg=flat.map(x=>x.m).join(' ');
+    const start=apply(SOLVED,cs.setup||invert(allAlg));
+    const states=[start];flat.forEach(x=>states.push(move(states[states.length-1],x.m)));
+    const el=document.createElement('div');el.className='case';
+    let k=0;
+    const chunksHTML=cs.c.map((ch,ci)=>`<div class="chunk">${ch.lab?`<span class="lab">${ch.lab}</span>`:''}<div class="ms">${parse(ch.a).map(m=>`<button class="chip" data-i="${k++}">${m}</button>`).join('')}</div></div>`).join('');
+    el.innerHTML=`<h3>${cs.t}${cs.badge?`<small style="background:${sg.col}">${cs.badge}</small>`:''}</h3><p class="desc">${cs.d}</p>
+     <div class="view"></div><div class="now"></div><div class="bar"><i></i></div>
+     <div class="alg">${chunksHTML}</div>
+     <div class="ctrl"><button data-a="reset">⟲ 最初</button><button data-a="prev">◀ 戻る</button><button class="main" data-a="next">次へ ▶</button><button data-a="play">自動</button></div>`;
+    box.appendChild(el);
+    const view=el.querySelector('.view'),now=el.querySelector('.now'),bar=el.querySelector('.bar i'),chips=[...el.querySelectorAll('.chip')],playB=el.querySelector('[data-a=play]');
+    let idx=0,timer=null;
+    function render(){
+      const nxt=flat[idx];
+      view.innerHTML=viewHTML(states[idx],sg.mask,sg.showD,nxt&&nxt.m);
+      chips.forEach((c,j)=>{c.className='chip'+(j<idx?' past':j===idx?' cur':'');});
+      bar.style.width=(idx/flat.length*100)+'%';
+      if(nxt){now.className='now';now.innerHTML=`<span class="mv">${nxt.m}</span><span>${idx===0?'スタート：':'次は '}${mdesc(nxt.m)}</span>`;}
+      else{now.className='now done';now.innerHTML=n===7?'🎉 完成！全部の面が揃いました':'✓ この形はクリア！';}
+    }
+    function stop(){if(timer){clearInterval(timer);timer=null;playB.textContent='自動';}}
+    el.querySelector('.ctrl').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+      if(a==='next'){stop();if(idx<flat.length)idx++;}
+      if(a==='prev'){stop();if(idx>0)idx--;}
+      if(a==='reset'){stop();idx=0;}
+      if(a==='play'){if(timer){stop();}else{if(idx>=flat.length)idx=0;playB.textContent='停止';timer=setInterval(()=>{if(idx<flat.length){idx++;render();}if(idx>=flat.length)stop();},750);}}
+      render();};
+    chips.forEach(c=>c.onclick=()=>{stop();idx=+c.dataset.i;render();});
+    render();
+  });
+});
+</script>
+</body>
+</html>
