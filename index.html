@@ -77,6 +77,17 @@ section{padding:42px 0 10px}
 .mvbtn b{font-family:"JetBrains Mono",monospace;font-size:18px;min-width:34px;color:var(--accent)}
 .mvbtn span{font-size:12.5px;line-height:1.45}
 .legend{margin:12px 0 0;font-size:13.5px;color:var(--sub)}
+.flowbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px 8px;margin:0 0 18px}
+.flowbox .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px;background:#d6a400;color:#fff;margin:0 0 6px 4px}
+.flow{width:100%;max-width:560px;display:block;margin:0 auto}
+.fnode:hover{opacity:.75}
+.tface svg{width:84px;height:84px}
+.tface span{text-align:center;line-height:1.3}
+.view.wide svg.iso{width:150px}
+.now .jump{margin-left:auto;flex:none;border:none;border-radius:8px;background:#0c6b3f;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}
+.case{scroll-margin-top:64px}
+.case.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px #ffd500}100%{box-shadow:0 0 0 0 transparent}}
 footer{padding:40px 0 60px;color:var(--sub);font-size:13px;text-align:center}
 @media (max-width:720px){
   .hero-grid{grid-template-columns:1fr}
@@ -201,8 +212,47 @@ function dSVG(s,mask,hl){
     o+=`<rect x="${4+c*19.3}" y="${4+r*19.3}" width="17" height="17" rx="3" fill="${col}" ${lit?'stroke="#ff2d55" stroke-width="2"':''}/>`;}
   return o+'</svg>';
 }
-function viewHTML(s,mask,showD,hl){
-  return isoSVG(s,mask,hl)+(showD?`<div class="dface">${dSVG(s,mask,hl)}<span>下面（↑手前）</span></div>`:'');
+function viewHTML(s,mask,showD,hl,showTop){
+  return isoSVG(s,mask,hl)+(showD?`<div class="dface">${dSVG(s,mask,hl)}<span>下面（↑手前）</span></div>`:'')
+    +(showTop?`<div class="dface tface"><svg viewBox="0 0 84 84">${topG(s,0,0,22)}</svg><span>上から見た図<br>（下が前面）</span></div>`:'');
+}
+/* top view: 3x3 top + yellow bars for side stickers of top layer */
+function topG(s,ox,oy,cell){
+  const b=cell*0.32,g=cell*0.18,bx=ox+b+g,by=oy+b+g,W=cell*3;
+  let o=`<rect x="${bx-2}" y="${by-2}" width="${W+4}" height="${W+4}" rx="4" fill="#1f1d1a"/>`;
+  for(const t of s){if(t.p[1]!==1)continue;const[x,,z]=t.p,[nx,ny,nz]=t.n;const Y=t.c==='Y';
+    if(ny===1){o+=`<rect x="${bx+(x+1)*cell+1.5}" y="${by+(z+1)*cell+1.5}" width="${cell-3}" height="${cell-3}" rx="2.5" fill="${Y?HEX.Y:HEX.X}"/>`;continue;}
+    if(!Y)continue;let r;
+    if(nz===1)r=[bx+(x+1)*cell+2,by+W+g,cell-4,b];
+    else if(nz===-1)r=[bx+(x+1)*cell+2,oy,cell-4,b];
+    else if(nx===-1)r=[ox,by+(z+1)*cell+2,b,cell-4];
+    else r=[bx+W+g,by+(z+1)*cell+2,b,cell-4];
+    o+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2" fill="${HEX.Y}" stroke="#8a6b00" stroke-width=".8"/>`;}
+  return o;
+}
+function flowSVG(cases){
+  const st=id=>apply(SOLVED,cases.find(c=>c.id===id).setup);
+  const nm=id=>cases.find(c=>c.id===id).name;
+  const cell=17,D=cell*3+2*(cell*.32+cell*.18);
+  const cx=[18,124,236,332],ry=[34,146,258];
+  let o=`<svg viewBox="0 0 412 372" class="flow" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9z" fill="#1f1d1a"/></marker></defs>`;
+  const hd=['角が2個','角が0個・1個','さかなB','完成'];
+  hd.forEach((h,i)=>o+=`<text x="${cx[i]+D/2}" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="#6b665d">${h}</text>`);
+  const node=(id,x,y)=>`<g class="fnode" data-to="${id}" style="cursor:pointer">${topG(st(id),x,y,cell)}<text x="${x+D/2}" y="${y+D+15}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d1b18">${nm(id)}</text></g>`;
+  const col1=['oll-diag','oll-u','oll-t'],col2=['oll-h','oll-pi','oll-fishA'];
+  col1.forEach((id,i)=>o+=node(id,cx[0],ry[i]));
+  col2.forEach((id,i)=>o+=node(id,cx[1],ry[i]));
+  o+=node('oll-fishB',cx[2],ry[1]);
+  o+=`<g>${topG(SOLVED,cx[3],ry[1],cell)}<text x="${cx[3]+D/2}" y="${ry[1]+D+15}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0c6b3f">GOAL</text></g>`;
+  const mid=y=>y+D/2;
+  for(let i=0;i<3;i++)o+=`<line x1="${cx[0]+D+6}" y1="${mid(ry[i])}" x2="${cx[1]-6}" y2="${mid(ry[i])}" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#ah)"/>`;
+  const mx=cx[2]-22;
+  for(let i=0;i<3;i++)o+=`<line x1="${cx[1]+D+6}" y1="${mid(ry[i])}" x2="${mx}" y2="${mid(ry[i])}" stroke="#1f1d1a" stroke-width="2.5"/>`;
+  o+=`<line x1="${mx}" y1="${mid(ry[0])}" x2="${mx}" y2="${mid(ry[2])}" stroke="#1f1d1a" stroke-width="2.5"/>`;
+  o+=`<line x1="${mx}" y1="${mid(ry[1])}" x2="${cx[2]-6}" y2="${mid(ry[1])}" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#ah)"/>`;
+  o+=`<line x1="${cx[2]+D+6}" y1="${mid(ry[1])}" x2="${cx[3]-6}" y2="${mid(ry[1])}" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#ah)"/>`;
+  o+=`<text x="206" y="364" text-anchor="middle" font-size="11" fill="#6b665d">→ は「図の向きで持って手順を1回」。図をタップすると解説へ移動</text>`;
+  return o+'</svg>';
 }
 
 /* ===== move descriptions ===== */
@@ -212,7 +262,7 @@ function mdesc(m){const f=m[0];if(m[1]==='2')return NAME[f]+'を180°（2回）'
 
 /* ===== algorithms ===== */
 const SX="R U R' U'",RI="U R U' R' U' F' U F",LE="U' L' U L U F U' F'",FRU="F R U R' U' F'",
-      SUNE="R U R' U R U2 R'",AP="R' F R' B2 R F' R' B2 R2",UA="R U' R U R U R U' R' U' R2";
+      SUNE="R U R' U R U2 R'",AS="R U2 R' U' R U' R'",AP="R' F R' B2 R F' R' B2 R2",UA="R U' R U R U R U' R' U' R2";
 const rep=(a,n)=>Array.from({length:n},(_,i)=>({a,lab:`${i+1}回目`}));
 
 const STAGES=[
@@ -256,15 +306,27 @@ const STAGES=[
   {t:'一直線（横向きに置く）',d:'一直線を横向きにして1回。十字が完成します。',c:[{a:FRU}]},
  ],
  tips:['L字や一直線の向きを間違えると、形が戻ってしまいます。向きの確認が大事です。']},
-{t:'上面を揃える',lead:'上面を全部黄色にします。',col:'#d6a400',mask:5,showD:false,
+{t:'上面を揃える',lead:'上面を全部黄色にします。上面の形によって「どちらを前に向けて持つか」が変わるのがポイントです。',col:'#d6a400',mask:5,showD:false,showTop:true,
  goalText:['上面が全部黄色になる','側面の上の段はまだバラバラでOK'],
- prep:'使う手順は R U R\' U R U2 R\' の1つだけ。上面の角の黄色の数を見て持ち方を決め、揃うまで「見る → 持ち替える → 回す」をくり返します。',
+ prep:'使う手順は R U2 R\' U\' R U\' R\' の1つだけ。上面と、側面の上の段にある黄色の位置で形を見分け、下の図と同じ向き（図の下側を前面）に持ってから回します。1回ごとに形が変わるので、そのたびに持ち直します。最大3回で揃います。',
+ flow:true,
  cases:[
-  {t:'黄色い角が1つ（さかなの形）',d:'黄色い角を左手前に置いて1回。向きによってはもう1回必要です。',c:[{a:SUNE}],badge:'角1つ'},
-  {t:'黄色い角が0個',d:'左手前の角の黄色が「左」を向くように持って回します。',c:[{a:SUNE,lab:'1回目'},{a:SUNE,lab:'2回目（さかなの形になった）'}],badge:'角0個'},
-  {t:'黄色い角が2個',d:'左手前の角の黄色が「手前」を向くように持って回します。',c:[{a:SUNE,lab:'1回目'},{a:SUNE,lab:'2回目'},{a:'U2',lab:'さかなを左手前へ'},{a:SUNE,lab:'3回目'}],badge:'角2個'},
+  {id:'oll-diag',t:'斜めに2個',name:'2個（斜め）',d:'黄色い角が斜めに2つ。左手前の角の黄色が「左」、右奥の角の黄色が「奥」を向く向きに持ちます。',c:[{a:AS}],badge:'あと3回',next:'oll-h',
+   setup:"R U R' U R U2 R' R U R' U R U2 R' R U R' U R U2 R'"},
+  {id:'oll-u',t:'手前に2個（奥の面に黄色2つ）',name:'2個（奥）',d:'黄色い角が並んで2つ。その2つを手前にして、奥の面の上の段に黄色が2つ並ぶ向きに持ちます。',c:[{a:AS}],badge:'あと3回',next:'oll-pi',
+   setup:"R U R' U R U2 R' y R U R' U R U2 R' y2 R U R' U R U2 R'"},
+  {id:'oll-t',t:'手前に2個（左右の面に黄色1つずつ）',name:'2個（左右）',d:'黄色い角が並んで2つ。その2つを手前にして、奥の角の黄色が左右を向く向きに持ちます。',c:[{a:AS}],badge:'あと3回',next:'oll-fishA',
+   setup:"R U R' U R U2 R' y R U R' U R U2 R' y' R U R' U R U2 R' y y y"},
+  {id:'oll-h',t:'0個（前後の面に黄色2つずつ）',name:'H型',d:'上面の角に黄色なし。手前の面と奥の面に、黄色が2つずつ並ぶ向きに持ちます。',c:[{a:AS}],badge:'あと2回',next:'oll-fishB',
+   setup:"R U R' U R U2 R' R U R' U R U2 R'"},
+  {id:'oll-pi',t:'0個（左の面に黄色2つ）',name:'パイ型',d:'上面の角に黄色なし。黄色が2つ並んでいる面を「左」にして持ちます。',c:[{a:AS}],badge:'あと2回',next:'oll-fishB',
+   setup:"R U R' U R U2 R' y R U R' U R U2 R' y y'"},
+  {id:'oll-fishA',t:'1個・さかなA（手前の面の右に黄色）',name:'さかなA',d:'黄色い角を右奥にして持ちます。手前の面の右上に黄色があればこの形です。',c:[{a:AS}],badge:'あと2回',next:'oll-fishB',
+   setup:"R U R' U R U2 R' y2 R U R' U R U2 R' y y y2"},
+  {id:'oll-fishB',t:'1個・さかなB（右の面の手前に黄色）',name:'さかなB',d:'黄色い角を右奥にして持ちます。右の面の手前に黄色があればこの形。1回で完成です。',c:[{a:AS}],badge:'あと1回',
+   setup:"R U R' U R U2 R' y y y2"},
  ],
- tips:['1回やるごとに上面を見直して、角の数に合わせて持ち直すのがコツです。','どの形も、最大3回で上面が揃います。']},
+ tips:['図は上から見たところで、下側が自分（前面）側です。側面の黄色い線は、側面の上の段にある黄色を表しています。','さかなAとさかなBは、黄色い角を右奥にしたとき「手前の面の右」か「右の面の手前」か、どちらに黄色があるかで見分けます。','形が変わったら、表で今の形を探して持ち直す、をくり返すだけです。']},
 {t:'コーナーを揃える',lead:'上の段の4つの角を正しい位置にします。',col:'#d9531e',mask:0,showD:false,goalSetup:invert(UA),
  goalText:['上の段の角が、側面の色とすべて合う','エッジはまだずれていてOK'],
  prep:'側面を見て、上の段の両端の角が同じ色になっている面（ヘッドライト）を探します。使う手順は R\' F R\' B2 R F\' R\' B2 R2 です。',
@@ -307,14 +369,16 @@ function navBtn(label,n,target,col){const b=document.createElement('button');b.i
 })();
 
 const players=[];
+document.addEventListener('click',e=>{const t=e.target.closest('[data-to]');if(!t)return;const el=document.getElementById(t.dataset.to);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}});
 STAGES.forEach((sg,i)=>{
   const n=i+1,id='step-'+n;navBtn(sg.t,n,id,sg.col);
   const sec=document.createElement('section');sec.id=id;
   const goalState=sg.goalSetup?apply(SOLVED,sg.goalSetup):SOLVED;
   sec.innerHTML=`<div class="sec-head"><div class="num" style="background:${sg.col}">${n}</div><div><h2>${sg.t}</h2><p class="lead">${sg.lead}</p></div></div>
-   <div class="goal"><div class="view" style="min-height:0;background:none;padding:0">${viewHTML(goalState,sg.mask,sg.showD)}</div>
+   <div class="goal"><div class="view" style="min-height:0;background:none;padding:0">${viewHTML(goalState,sg.mask,sg.showD,null,sg.showTop)}</div>
    <div><span class="tag">このステップのゴール</span>${sg.goalText.map(t=>`<p>✓ ${t}</p>`).join('')}</div></div>
    <div class="prep"><span class="tag">はじめに</span><br>${sg.prep.replace(/([RLUDFBy]['2]?(?: [RLUDFBy]['2]?)+)/g,'<span class="note-mono">$1</span>')}</div>
+   ${sg.flow?`<div class="flowbox"><span class="tag">形の見分け方と持つ向き</span>${flowSVG(sg.cases)}</div>`:''}
    <div class="cases"></div>
    <div class="tips"><b>コツ</b><ul>${sg.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
   main.appendChild(sec);
@@ -324,11 +388,11 @@ STAGES.forEach((sg,i)=>{
     const allAlg=flat.map(x=>x.m).join(' ');
     const start=apply(SOLVED,cs.setup||invert(allAlg));
     const states=[start];flat.forEach(x=>states.push(move(states[states.length-1],x.m)));
-    const el=document.createElement('div');el.className='case';
+    const el=document.createElement('div');el.className='case';if(cs.id)el.id=cs.id;
     let k=0;
     const chunksHTML=cs.c.map((ch,ci)=>`<div class="chunk">${ch.lab?`<span class="lab">${ch.lab}</span>`:''}<div class="ms">${parse(ch.a).map(m=>`<button class="chip" data-i="${k++}">${m}</button>`).join('')}</div></div>`).join('');
     el.innerHTML=`<h3>${cs.t}${cs.badge?`<small style="background:${sg.col}">${cs.badge}</small>`:''}</h3><p class="desc">${cs.d}</p>
-     <div class="view"></div><div class="now"></div><div class="bar"><i></i></div>
+     <div class="view${sg.showTop?' wide':''}"></div><div class="now"></div><div class="bar"><i></i></div>
      <div class="alg">${chunksHTML}</div>
      <div class="ctrl"><button data-a="reset">⟲ 最初</button><button data-a="prev">◀ 戻る</button><button class="main" data-a="next">次へ ▶</button><button data-a="play">自動</button></div>`;
     box.appendChild(el);
@@ -336,11 +400,11 @@ STAGES.forEach((sg,i)=>{
     let idx=0,timer=null;
     function render(){
       const nxt=flat[idx];
-      view.innerHTML=viewHTML(states[idx],sg.mask,sg.showD,nxt&&nxt.m);
+      view.innerHTML=viewHTML(states[idx],sg.mask,sg.showD,nxt&&nxt.m,sg.showTop);
       chips.forEach((c,j)=>{c.className='chip'+(j<idx?' past':j===idx?' cur':'');});
       bar.style.width=(idx/flat.length*100)+'%';
       if(nxt){now.className='now';now.innerHTML=`<span class="mv">${nxt.m}</span><span>${idx===0?'スタート：':'次は '}${mdesc(nxt.m)}</span>`;}
-      else{now.className='now done';now.innerHTML=n===7?'🎉 完成！全部の面が揃いました':'✓ この形はクリア！';}
+      else{now.className='now done';if(cs.next){const nc=sg.cases.find(c=>c.id===cs.next);now.innerHTML=`<span>✓「${nc.name}」の形になりました。図の向きに持ち直して次へ</span><button class="jump" data-to="${cs.next}">${nc.name}へ ↓</button>`;}else now.innerHTML=n===7?'🎉 完成！全部の面が揃いました':(sg.showTop?'🎉 上面がすべて黄色になりました！':'✓ この形はクリア！');}
     }
     function stop(){if(timer){clearInterval(timer);timer=null;playB.textContent='自動';}}
     el.querySelector('.ctrl').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
