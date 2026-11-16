@@ -261,7 +261,7 @@ const DIR={R:['を上へ','を下へ'],L:['を下へ','を上へ'],U:['を左へ
 function mdesc(m){const f=m[0];if(m[1]==='2')return NAME[f]+'を180°（2回）';return NAME[f]+DIR[f][m[1]==="'"?1:0];}
 
 /* ===== algorithms ===== */
-const SX="R U R' U'",RI="U R U' R' U' F' U F",LE="U' L' U L U F U' F'",FRU="F R U R' U' F'",
+const SX="R U R' U'",RI="U R U' R' U' F' U F",FRU="F R U R' U' F'",
       SUNE="R U R' U R U2 R'",AS="R U2 R' U' R U' R'",AP="R' F R' B2 R F' R' B2 R2",UA="R U' R U R U R U' R' U' R2";
 const rep=(a,n)=>Array.from({length:n},(_,i)=>({a,lab:`${i+1}回目`}));
 
@@ -293,7 +293,7 @@ const STAGES=[
  prep:'上の段から「黄色が付いていないエッジ」を探します。Uを回して、エッジの手前の色を手前のセンターと合わせ（逆T字の形）、上の色が右と左どちらのセンターと同じかで手順を選びます。',
  cases:[
   {t:'右に入れる',d:'エッジの上の色が、右面のセンターと同じとき。',c:[{a:RI}]},
-  {t:'左に入れる',d:'エッジの上の色が、左面のセンターと同じとき。右の手順の左右反転です。',c:[{a:LE}]},
+  {t:'左に入れる（持ち替えて右手で）',d:'エッジの上の色が、左面のセンターと同じとき。キューブ全体を右に回して（y\'）、入れたい場所を右手前にします。エッジは右側に来るので、右手前に入れるもう1つの手順で入れます。',c:[{a:"y'",lab:'持ち替え'},{a:"U' F' U F U R U' R'",lab:'右手前に入れる'}],setup:invert("U' L' U L U F U' F'")},
   {t:'2段目に入っているが、向きが逆',d:'右の手順で一度上に出し、もう一度入れ直します。',c:[{a:RI,lab:'上に出す'},{a:'U2',lab:'位置合わせ'},{a:RI,lab:'入れ直す'}]},
  ],
  tips:['上の段に入れたいエッジが無いのに2段目が揃っていないときは、間違っている場所を右手前にして「右に入れる」手順をやると上に出せます。']},
@@ -355,11 +355,11 @@ function navBtn(label,n,target,col){const b=document.createElement('button');b.i
 (function(){
   navBtn('記号の読み方',0,'nota');
   const sec=document.createElement('section');sec.id='nota';
-  const moves=["R","R'","L","L'","U","U'","F","F'","D","D'","B","R2","y"];
+  const moves=["R","R'","U","U'","U2","F","F'","R2","B2","y","y'"];
   sec.innerHTML=`<div class="sec-head"><div class="num" style="background:#8b857a">?</div><div><h2>記号の読み方</h2><p class="lead">手順は英字の記号で書きます。ボタンを押すと右のキューブ（スマホでは上）が動きます。赤い枠が回る場所です。</p></div></div>
   <div class="nota"><div class="play"><div class="view" id="pv"></div><div class="now" id="pn">ボタンを押して動きを確かめよう</div><div class="ctrl"><button id="pr">リセット</button><button id="pu">1手戻す</button></div></div>
   <div><div class="mvgrid">${moves.map(m=>`<button class="mvbtn" data-m="${m}"><b>${m}</b><span>${mdesc(m)}</span></button>`).join('')}</div>
-  <p class="legend">・記号だけ（R）＝その面を正面から見て時計回りに90°　・「'」付き（R'）＝反時計回り　・「2」付き（R2）＝180°<br>・R＝右、L＝左、U＝上、D＝下、F＝前、B＝後ろ、y＝キューブ全体の持ち替え</p></div></div>`;
+  <p class="legend">・記号だけ（R）＝その面を正面から見て時計回りに90°　・「'」付き（R'）＝反時計回り　・「2」付き（R2）＝180°<br>・R＝右、U＝上、F＝前、B＝後ろ、y＝キューブ全体の持ち替え<br>・このサイトの手順は、すべて L（左）を使わずに、右手中心で回せるようにしています</p></div></div>`;
   main.appendChild(sec);
   let st=SOLVED,hist=[];const pv=sec.querySelector('#pv'),pn=sec.querySelector('#pn');
   const draw=(m)=>{pv.innerHTML=isoSVG(st,0,m);};draw();
