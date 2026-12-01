@@ -214,20 +214,20 @@ function dSVG(s,mask,hl){
 }
 function viewHTML(s,mask,showD,hl,showTop){
   return isoSVG(s,mask,hl)+(showD?`<div class="dface">${dSVG(s,mask,hl)}<span>下面（↑手前）</span></div>`:'')
-    +(showTop?`<div class="dface tface"><svg viewBox="0 0 84 84">${topG(s,0,0,22)}</svg><span>上から見た図<br>（下が前面）</span></div>`:'');
+    +(showTop?`<div class="dface tface"><svg viewBox="0 0 84 84">${topG(s,0,0,22,showTop==='full')}</svg><span>上から見た図<br>（下が前面）</span></div>`:'');
 }
 /* top view: 3x3 top + yellow bars for side stickers of top layer */
-function topG(s,ox,oy,cell){
-  const b=cell*0.32,g=cell*0.18,bx=ox+b+g,by=oy+b+g,W=cell*3;
+function topG(s,ox,oy,cell,full){
+  const b=cell*(full?0.42:0.32),g=cell*0.18,bx=ox+b+g,by=oy+b+g,W=cell*3;
   let o=`<rect x="${bx-2}" y="${by-2}" width="${W+4}" height="${W+4}" rx="4" fill="#1f1d1a"/>`;
   for(const t of s){if(t.p[1]!==1)continue;const[x,,z]=t.p,[nx,ny,nz]=t.n;const Y=t.c==='Y';
     if(ny===1){o+=`<rect x="${bx+(x+1)*cell+1.5}" y="${by+(z+1)*cell+1.5}" width="${cell-3}" height="${cell-3}" rx="2.5" fill="${Y?HEX.Y:HEX.X}"/>`;continue;}
-    if(!Y)continue;let r;
+    if(!Y&&!full)continue;let r;
     if(nz===1)r=[bx+(x+1)*cell+2,by+W+g,cell-4,b];
     else if(nz===-1)r=[bx+(x+1)*cell+2,oy,cell-4,b];
     else if(nx===-1)r=[ox,by+(z+1)*cell+2,b,cell-4];
     else r=[bx+W+g,by+(z+1)*cell+2,b,cell-4];
-    o+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2" fill="${HEX.Y}" stroke="#8a6b00" stroke-width=".8"/>`;}
+    o+=`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2" fill="${full?HEX[t.c]:HEX.Y}" stroke="${full?'#1f1d1a':'#8a6b00'}" stroke-width="${full?1:.8}"/>`;}
   return o;
 }
 function flowSVG(cases){
@@ -327,9 +327,9 @@ const STAGES=[
    setup:"R U R' U R U2 R' y y y2"},
  ],
  tips:['図は上から見たところで、下側が自分（前面）側です。側面の黄色い線は、側面の上の段にある黄色を表しています。','さかなAとさかなBは、黄色い角を右奥にしたとき「手前の面の右」か「右の面の手前」か、どちらに黄色があるかで見分けます。','形が変わったら、表で今の形を探して持ち直す、をくり返すだけです。']},
-{t:'コーナーを揃える',lead:'上の段の4つの角を正しい位置にします。',col:'#d9531e',mask:0,showD:false,goalSetup:invert(UA),
+{t:'コーナーを揃える',lead:'上の段の4つの角を正しい位置にします。',col:'#d9531e',mask:0,showD:false,showTop:'full',goalSetup:invert(UA),
  goalText:['上の段の角が、側面の色とすべて合う','エッジはまだずれていてOK'],
- prep:'側面を見て、上の段の両端の角が同じ色になっている面（ヘッドライト）を探します。使う手順は R\' F R\' B2 R F\' R\' B2 R2 です。',
+ prep:'側面を見て、上の段の両端の角が同じ色になっている面（ヘッドライト）を探します。使う手順は R\' F R\' B2 R F\' R\' B2 R2 です。「上から見た図」では、4つの辺に側面の上の段の色を並べています。両端が同じ色の辺がヘッドライトで、それが図の上側（奥）に来るように持ちます。',
  cases:[
   {t:'ヘッドライトがある',d:'ヘッドライトのある面を奥に向けて1回。最後に必要ならUを回して色を合わせます。',c:[{a:AP}],badge:'1回'},
   {t:'ヘッドライトがない',d:'どの向きでも1回やるとヘッドライトができます。それを奥に向けてもう1回。',c:[{a:AP,lab:'1回目'},{a:'U',lab:'ヘッドライトを奥へ'},{a:AP,lab:'2回目'}],badge:'2回'},
