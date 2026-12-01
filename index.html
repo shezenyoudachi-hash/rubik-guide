@@ -44,7 +44,7 @@ section{padding:42px 0 10px}
 .case h3 small{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:var(--g);border-radius:999px;padding:0 9px;vertical-align:2px}
 .case .desc{margin:0;color:var(--sub);font-size:14px}
 .view{display:flex;align-items:center;justify-content:center;gap:12px;background:#efebe2;border-radius:14px;padding:12px 8px;min-height:190px}
-.view svg.iso{width:168px;height:auto}
+.view svg.iso{width:176px;height:auto}
 .dface{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--sub);font-weight:700}
 .dface svg{width:64px;height:64px}
 .now{min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:#f3efe6;font-size:14px}
@@ -81,9 +81,9 @@ section{padding:42px 0 10px}
 .flowbox .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 10px;border-radius:999px;background:#d6a400;color:#fff;margin:0 0 6px 4px}
 .flow{width:100%;max-width:560px;display:block;margin:0 auto}
 .fnode:hover{opacity:.75}
-.tface svg{width:84px;height:84px}
+.tface svg{display:block}
 .tface span{text-align:center;line-height:1.3}
-.view.wide svg.iso{width:150px}
+.view.wide svg.iso{width:158px}
 .now .jump{margin-left:auto;flex:none;border:none;border-radius:8px;background:#0c6b3f;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;cursor:pointer}
 .case{scroll-margin-top:64px}
 .case.flash{animation:flash 1.2s ease}
@@ -159,9 +159,18 @@ function stickerAt(s,f,r,c){ // returns sticker on face f at (r,c)
     if(f==='D'&&ny===-1&&1-z===r&&x+1===c)return t;}
 }
 function colorOf(t,mask){return HEX[MASK[mask](t)?t.c:'X'];}
-function isoSVG(s,mask,hl){
-  const W=(5.2*S+12).toFixed(0),H=(6*S+12).toFixed(0);
-  let o=`<svg class="iso" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+function faceLabels(){
+  const t=(q,dx,dy,txt,col,anc)=>{const[x,y]=P(...q);return `<text x="${(x+dx).toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${anc||'middle'}" font-size="13" font-weight="700" fill="${col}" font-family="Zen Maru Gothic,sans-serif">${txt}</text>`;};
+  return `<g pointer-events="none">`
+    +t([1.5,0,3],-6,15,'前面','#1d1b18')
+    +t([3,0,1.5],6,15,'右面','#6b665d')
+    +t([1.5,3,0],8,-6,'奥','#c2185b','start')
+    +t([0,3,1.5],-8,-6,'左','#a8a194','end')+'</g>';
+}
+function isoSVG(s,mask,hl,noLabel){
+  const W=5.2*S+12,H=6*S+12,pad=noLabel?0:1;
+  let o=`<svg class="iso" viewBox="${pad?'-6 -6':'0 0'} ${pad?W+12:W} ${pad?H+12:H}" xmlns="http://www.w3.org/2000/svg">`;
+  if(pad)o+=faceLabels();
   const body=[[P(0,3,0),P(3,3,0),P(3,3,3),P(0,3,3)],[P(0,3,3),P(3,3,3),P(3,0,3),P(0,0,3)],[P(3,3,3),P(3,3,0),P(3,0,0),P(3,0,3)]];
   for(const b of body)o+=`<polygon points="${poly(b,1)}" fill="#1f1d1a" stroke="#1f1d1a" stroke-width="3" stroke-linejoin="round"/>`;
   let hlp='';
@@ -214,7 +223,7 @@ function dSVG(s,mask,hl){
 }
 function viewHTML(s,mask,showD,hl,showTop){
   return isoSVG(s,mask,hl)+(showD?`<div class="dface">${dSVG(s,mask,hl)}<span>下面（↑手前）</span></div>`:'')
-    +(showTop?`<div class="dface tface"><svg viewBox="0 0 84 84">${topG(s,0,0,22,showTop==='full')}</svg><span>上から見た図<br>（下が前面）</span></div>`:'');
+    +(showTop?`<div class="dface tface">${(()=>{const c=22,full=showTop==='full',w=66+2*(c*(full?0.42:0.32)+c*0.18);return `<svg viewBox="0 -16 ${w.toFixed(1)} ${(w+34).toFixed(1)}" style="width:${(w*1.0).toFixed(0)}px;height:${(w+34).toFixed(0)}px">${topG(s,0,0,c,full)}<text x="${(w/2).toFixed(1)}" y="-5" text-anchor="middle" font-size="12" font-weight="700" fill="#c2185b">奥</text><text x="${(w/2).toFixed(1)}" y="${(w+13).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1b18">前面</text></svg>`})()}<span>上から見た図</span></div>`:'');
 }
 /* top view: 3x3 top + yellow bars for side stickers of top layer */
 function topG(s,ox,oy,cell,full){
@@ -348,7 +357,7 @@ const STAGES=[
 
 /* ===== build page ===== */
 const main=document.getElementById('main'),nav=document.getElementById('nav');
-document.getElementById('heroCube').innerHTML=isoSVG(apply(SOLVED,"R U R' U'"),0);
+document.getElementById('heroCube').innerHTML=isoSVG(apply(SOLVED,"R U R' U'"),0,null,true);
 function navBtn(label,n,target,col){const b=document.createElement('button');b.innerHTML=(n?`<b style="background:${col}">${n}</b>`:'')+label;b.onclick=()=>document.getElementById(target).scrollIntoView({behavior:'smooth'});nav.appendChild(b);}
 
 /* notation */
@@ -359,7 +368,7 @@ function navBtn(label,n,target,col){const b=document.createElement('button');b.i
   sec.innerHTML=`<div class="sec-head"><div class="num" style="background:#8b857a">?</div><div><h2>記号の読み方</h2><p class="lead">手順は英字の記号で書きます。ボタンを押すと右のキューブ（スマホでは上）が動きます。赤い枠が回る場所です。</p></div></div>
   <div class="nota"><div class="play"><div class="view" id="pv"></div><div class="now" id="pn">ボタンを押して動きを確かめよう</div><div class="ctrl"><button id="pr">リセット</button><button id="pu">1手戻す</button></div></div>
   <div><div class="mvgrid">${moves.map(m=>`<button class="mvbtn" data-m="${m}"><b>${m}</b><span>${mdesc(m)}</span></button>`).join('')}</div>
-  <p class="legend">・記号だけ（R）＝その面を正面から見て時計回りに90°　・「'」付き（R'）＝反時計回り　・「2」付き（R2）＝180°<br>・R＝右、U＝上、F＝前、B＝後ろ、y＝キューブ全体の持ち替え<br>・このサイトの手順は、すべて L（左）を使わずに、右手中心で回せるようにしています</p></div></div>`;
+  <p class="legend">・記号だけ（R）＝その面を正面から見て時計回りに90°　・「'」付き（R'）＝反時計回り　・「2」付き（R2）＝180°<br>・R＝右、U＝上、F＝前、B＝後ろ、y＝キューブ全体の持ち替え<br>・図の「奥」は前面（自分側）のちょうど反対側の面です。キューブは角ではなく面を1つまっすぐ自分に向けて持ちます<br>・このサイトの手順は、すべて L（左）を使わずに、右手中心で回せるようにしています</p></div></div>`;
   main.appendChild(sec);
   let st=SOLVED,hist=[];const pv=sec.querySelector('#pv'),pn=sec.querySelector('#pn');
   const draw=(m)=>{pv.innerHTML=isoSVG(st,0,m);};draw();
